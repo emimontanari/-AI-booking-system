@@ -46,6 +46,7 @@ export type Organization = {
   locale: string;
   currency: string;
   terminology: BackendTerminology;
+  industry: string;
   role?: string;
   createdAt?: number;
   updatedAt?: number;
@@ -290,6 +291,7 @@ export const dashboardApi = api as unknown as {
         timezone?: string;
         currency?: string;
         locale?: string;
+        industry?: string;
       },
       Organization
     >;
@@ -300,6 +302,7 @@ export const dashboardApi = api as unknown as {
         currency?: string;
         locale?: string;
         terminology?: BackendTerminology;
+        industry?: string;
       },
       Organization
     >;

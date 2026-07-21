@@ -3,14 +3,13 @@
 import {
   createContext,
   useContext,
-  useEffect,
   useMemo,
-  useRef,
   useState,
   type ReactNode,
 } from "react";
 import { useOrganization } from "@clerk/nextjs";
 import { useMutation, useQuery } from "convex/react";
+import { toast } from "sonner";
 
 import {
   dashboardApi,
@@ -19,6 +18,8 @@ import {
   type Organization,
   type Terminology,
 } from "@/components/dashboard/data";
+import { VerticalOnboarding } from "@/components/dashboard/vertical-onboarding";
+import type { VerticalId } from "@/lib/vertical-options";
 
 type WorkspaceContextValue = {
   orgSlug: string;
@@ -41,33 +42,34 @@ export function WorkspaceProvider({
   const bootstrapCurrent = useMutation(
     dashboardApi.organizations.bootstrapCurrent,
   );
-  const requestedBootstrap = useRef(false);
   const [isCreating, setIsCreating] = useState(false);
+  const [hasRequestedBootstrap, setHasRequestedBootstrap] = useState(false);
 
-  useEffect(() => {
-    if (
-      !isLoaded ||
-      !clerkOrganization ||
-      organization !== null ||
-      requestedBootstrap.current
-    ) {
-      return;
-    }
+  const needsVerticalSelection =
+    isLoaded && Boolean(clerkOrganization) && organization === null;
 
-    requestedBootstrap.current = true;
+  async function completeBootstrap(industry: VerticalId) {
+    if (!clerkOrganization || hasRequestedBootstrap) return;
+    setHasRequestedBootstrap(true);
     setIsCreating(true);
-    void bootstrapCurrent({
-      name: clerkOrganization.name,
-      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-      locale: navigator.language,
-    }).finally(() => setIsCreating(false));
-  }, [
-    bootstrapCurrent,
-    clerkOrganization,
-    isLoaded,
-    organization,
-    orgSlug,
-  ]);
+    try {
+      await bootstrapCurrent({
+        name: clerkOrganization.name,
+        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        locale: navigator.language,
+        industry,
+      });
+    } catch (error) {
+      setHasRequestedBootstrap(false);
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Could not set up this workspace",
+      );
+    } finally {
+      setIsCreating(false);
+    }
+  }
 
   const value = useMemo<WorkspaceContextValue>(
     () => ({
@@ -80,6 +82,16 @@ export function WorkspaceProvider({
     }),
     [isCreating, organization, orgSlug],
   );
+
+  if (needsVerticalSelection && !isCreating && !hasRequestedBootstrap) {
+    return (
+      <VerticalOnboarding
+        organizationName={clerkOrganization?.name}
+        isSubmitting={isCreating}
+        onContinue={(industry) => void completeBootstrap(industry)}
+      />
+    );
+  }
 
   return (
     <WorkspaceContext.Provider value={value}>
