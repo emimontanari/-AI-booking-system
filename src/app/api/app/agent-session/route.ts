@@ -34,9 +34,9 @@ export async function POST() {
   }
 
   const apiKey = process.env.ELEVENLABS_API_KEY;
-  const agentId = process.env.ELEVENLABS_DEFAULT_AGENT_ID?.trim();
+  const envAgentId = process.env.ELEVENLABS_DEFAULT_AGENT_ID?.trim();
   const token = await getToken();
-  if (!apiKey || !agentId || !token) {
+  if (!apiKey || !token) {
     return NextResponse.json(
       { error: "The agent test is not configured." },
       { status: 503 },
@@ -65,6 +65,14 @@ export async function POST() {
       );
     }
 
+    const agentId = agent.integration.webAgentId ?? envAgentId;
+    if (!agentId) {
+      return NextResponse.json(
+        { error: "The agent test is not configured." },
+        { status: 503 },
+      );
+    }
+
     const elevenlabs = new ElevenLabsClient({ apiKey });
     const { signedUrl } =
       await elevenlabs.conversationalAi.conversations.getSignedUrl({
@@ -84,6 +92,7 @@ export async function POST() {
           terminology: organization.terminology,
           offerings,
           knowledgeItems,
+          industry: organization.industry,
         }),
       },
       { headers: { "Cache-Control": "no-store" } },

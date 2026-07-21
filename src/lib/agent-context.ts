@@ -1,3 +1,5 @@
+import { getVertical } from "../../convex/lib/verticals/registry";
+
 type Terminology = {
   offeringSingular: string;
   offeringPlural: string;
@@ -23,6 +25,22 @@ type KnowledgeContext = {
 
 function clamp(value: string, maximum = 8_000): string {
   return value.length <= maximum ? value : `${value.slice(0, maximum - 1)}…`;
+}
+
+/**
+ * Assembles the `vertical_context` fragment from the org's industry
+ * template. `generic` (and any unrecognized industry, which resolves to
+ * `generic` via `getVertical`) intentionally produces no fragment — this is
+ * the backward-compatibility guarantee: orgs without a launch vertical get
+ * an assembled-variables object identical to pre-vertical behavior.
+ */
+function buildVerticalContextFragment(
+  industry: string | undefined,
+): string | undefined {
+  const vertical = getVertical(industry);
+  if (vertical.id === "generic") return undefined;
+  const { persona, complianceNotes } = vertical.agentContext;
+  return complianceNotes ? `${persona}\n\n${complianceNotes}` : persona;
 }
 
 function currentLocalDate(timezone: string) {
@@ -54,6 +72,7 @@ export function createAgentDynamicVariables({
   offerings,
   knowledgeItems,
   bookingInstruction,
+  industry,
 }: {
   siteSlug: string;
   businessName: string;
@@ -65,14 +84,17 @@ export function createAgentDynamicVariables({
   offerings: OfferingContext[];
   knowledgeItems: KnowledgeContext[];
   bookingInstruction?: string;
+  industry?: string;
 }) {
   const formatter = new Intl.NumberFormat(locale, {
     style: "currency",
     currency,
   });
   const localDate = currentLocalDate(timezone);
+  const verticalContext = buildVerticalContextFragment(industry);
 
   return {
+    ...(verticalContext ? { vertical_context: verticalContext } : {}),
     site_slug: siteSlug,
     business_name: businessName,
     business_description: clamp(description, 2_500),

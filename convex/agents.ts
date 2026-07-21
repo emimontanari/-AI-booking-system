@@ -64,6 +64,7 @@ export const getCurrent = query({
       integration: integration
         ? {
             _id: integration._id,
+            webAgentId: integration.webAgentId,
             webEnabled: integration.webEnabled,
             updatedAt: integration.updatedAt,
           }
@@ -162,6 +163,7 @@ export const requestPublicSession = mutation({
       clerkOrgId: organization.clerkOrgId,
       siteSlug: site.siteSlug,
       mode: args.mode,
+      webAgentId: integration.webAgentId,
     };
   },
 });
