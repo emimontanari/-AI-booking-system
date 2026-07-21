@@ -43,3 +43,7 @@ yarn-error.log*
 next-env.d.ts
 # Local Pi runtime state
 .atl/
+
+# dev environment / agent tooling
+.claude/
+.agents/
