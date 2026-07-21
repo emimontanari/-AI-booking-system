@@ -34,9 +34,9 @@ export async function POST(
   }
 
   const apiKey = process.env.ELEVENLABS_API_KEY;
-  const agentId = process.env.ELEVENLABS_DEFAULT_AGENT_ID?.trim();
+  const envAgentId = process.env.ELEVENLABS_DEFAULT_AGENT_ID?.trim();
 
-  if (!apiKey || !agentId) {
+  if (!apiKey) {
     return NextResponse.json(
       { error: "The concierge is not configured." },
       { status: 503 },
@@ -84,6 +84,14 @@ export async function POST(
       );
     }
 
+    const agentId = sessionConfig.webAgentId ?? envAgentId;
+    if (!agentId) {
+      return NextResponse.json(
+        { error: "The concierge is not configured." },
+        { status: 503 },
+      );
+    }
+
     const elevenlabs = new ElevenLabsClient({ apiKey });
     const { signedUrl } =
       await elevenlabs.conversationalAi.conversations.getSignedUrl({
@@ -103,6 +111,7 @@ export async function POST(
           terminology: published.organization.terminology,
           offerings: published.offerings,
           knowledgeItems: published.knowledgeItems,
+          industry: published.organization.industry,
         }),
       },
       {
